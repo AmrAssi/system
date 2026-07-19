@@ -7,7 +7,7 @@
 
 ## 🌐 צפייה באתר
 
-**https://amrassi.github.io/sysadmin-course/**
+**https://amrassi.github.io/system/**
 
 (או מקומית: פשוט להריץ שרת סטטי בתיקייה — ‏`python -m http.server` — ולפתוח בדפדפן.)
 
