@@ -27,6 +27,7 @@
     { n: 22, title: "תוכנית תרגול 30 יום" }
   ];
 
+  var QUIZ = window.QUIZ_DATA || {};
   var sidebar = document.getElementById("sidebar");
   var content = document.getElementById("content");
 
@@ -55,6 +56,22 @@
     if (i === -1) d.push(n); else d.splice(i, 1);
     localStorage.setItem("done", JSON.stringify(d));
   }
+  function bestScore(n) { return localStorage.getItem("best-" + n); }
+  function saveBest(n, pct) {
+    var b = bestScore(n);
+    if (b === null || pct > parseInt(b, 10)) localStorage.setItem("best-" + n, String(pct));
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
 
   /* ---------- sidebar ---------- */
   function renderSidebar(activeN) {
@@ -76,8 +93,10 @@
     var cards = MODULES.map(function (m) {
       var badge = m.ready ? '<span class="badge ready">✅ זמין</span>' : '<span class="badge soon">🔜 בקרוב</span>';
       var done = isDone(m.n) ? " · הושלם ✅" : "";
+      var best = bestScore(m.n) !== null ? " · שיא חידון: " + bestScore(m.n) + "%" : "";
+      var quizLink = (m.ready && QUIZ[m.n]) ? '<span class="card-quiz">🎯 חידון · 💬 פתוחות · 🃏 כרטיסיות</span>' : "";
       var body = '<span class="badge-row">' + badge + "</span><h4>מודול " + m.n + " — " + m.title + "</h4>" +
-        '<span style="color:var(--muted);font-size:.8rem">' + (m.ready ? "תיאוריה · מעבדה · שאלות ראיון · חידון" + done : "ייפתח בהמשך הקורס") + "</span>";
+        '<span style="color:var(--muted);font-size:.8rem">' + (m.ready ? "תיאוריה · מעבדה · תרגול" + done + best : "ייפתח בהמשך הקורס") + "</span>" + quizLink;
       return m.ready
         ? '<a class="mod-card" href="#m/' + m.n + '">' + body + "</a>"
         : '<div class="mod-card locked">' + body + "</div>";
@@ -86,8 +105,9 @@
     content.innerHTML =
       '<section class="hero">' +
       "<h1>🎓 הקורס המלא להכנה לראיון System Administrator</h1>" +
-      "<p>מ-0 ועד מוכנות מלאה לראיון: ‏Windows Server, ‏Active Directory, ‏DNS, ‏רשתות, ‏PowerShell, ‏FortiGate ועוד — בעברית, עם מעבדות אמיתיות, שאלות ראיון עם תשובות, תרחישי Troubleshooting וחידונים.</p>" +
-      '<a class="cta" href="#m/1">▶ התחל במודול 1</a>' +
+      "<p>מ-0 ועד מוכנות מלאה לראיון: ‏Windows Server, ‏Active Directory, ‏DNS, ‏רשתות, ‏PowerShell, ‏FortiGate ועוד — בעברית, עם מעבדות אמיתיות, שאלות ראיון עם תשובות, תרחישי Troubleshooting וחידונים אינטראקטיביים.</p>" +
+      '<a class="cta" href="#m/1">▶ התחל במודול 1</a> ' +
+      '<a class="cta cta-alt" href="#q/1">🎯 ישר לתרגול</a>' +
       "</section>" +
       '<div class="mod-grid">' + cards + "</div>";
     renderSidebar(0);
@@ -106,7 +126,9 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function (md) {
         var html = marked.parse(md, { gfm: true, breaks: false });
-        content.innerHTML = '<article class="md">' + html + "</article>" + modNav(n);
+        var practiceBanner = QUIZ[n] ?
+          '<div class="practice-banner">🎯 סיימתם לקרוא? <a href="#q/' + n + '">עברו לאזור התרגול של המודול</a> — חידון אמריקאי, שאלות פתוחות וכרטיסיות!</div>' : "";
+        content.innerHTML = practiceBanner + '<article class="md">' + html + "</article>" + modNav(n);
 
         /* mermaid: turn fenced blocks into rendered diagrams */
         var blocks = content.querySelectorAll("code.language-mermaid");
@@ -136,6 +158,7 @@
     var next = MODULES.filter(function (m) { return m.n === n + 1 && m.ready; })[0];
     return '<nav class="mod-nav">' +
       '<a href="#home">🏠 לעמוד הראשי</a>' +
+      (QUIZ[n] ? '<a href="#q/' + n + '">🎯 לתרגול</a>' : "") +
       '<button class="done-btn" id="doneBtn"></button>' +
       (next ? '<a href="#m/' + next.n + '">מודול ' + next.n + " ◀</a>" : "<span></span>") +
       "</nav>";
@@ -147,12 +170,223 @@
     btn.classList.toggle("is-done", isDone(n));
   }
 
+  /* ======================================================================
+     אזור התרגול — חידון אמריקאי · שאלות פתוחות · כרטיסיות
+     ====================================================================== */
+  function renderQuizHub(n) {
+    var m = MODULES.filter(function (x) { return x.n === n && x.ready; })[0];
+    var bank = QUIZ[n];
+    if (!m || !bank) { location.hash = "#home"; return; }
+    document.title = "תרגול — מודול " + n;
+    renderSidebar(n);
+    var best = bestScore(n);
+    content.innerHTML =
+      '<section class="hero quiz-hero">' +
+      "<h1>🎯 אזור התרגול — מודול " + n + "</h1>" +
+      "<p>" + esc(m.title) + (best !== null ? ' · <b>שיא אישי בחידון: ' + best + "%</b>" : "") + "</p>" +
+      "</section>" +
+      '<div class="mode-grid">' +
+      '<button class="mode-card" data-mode="mcq"><span class="mode-icon">🎯</span><h4>חידון אמריקאי</h4><p>' + bank.mcq.length + " שאלות · משוב מיידי + הסבר · ציון בסוף</p></button>" +
+      '<button class="mode-card" data-mode="open"><span class="mode-icon">💬</span><h4>שאלות פתוחות</h4><p>' + bank.open.length + " שאלות ראיון · ענו בקול רם, חשפו תשובת מודל ודרגו את עצמכם</p></button>" +
+      '<button class="mode-card" data-mode="cards"><span class="mode-icon">🃏</span><h4>כרטיסיות זיכרון</h4><p>' + bank.cards.length + " מושגים · הפכו את הכרטיס · ידעתי / לא ידעתי</p></button>" +
+      "</div>" +
+      '<nav class="mod-nav"><a href="#m/' + n + '">📖 חזרה למודול</a><a href="#home">🏠 לעמוד הראשי</a></nav>';
+    Array.prototype.forEach.call(content.querySelectorAll(".mode-card"), function (b) {
+      b.addEventListener("click", function () { startMode(n, b.getAttribute("data-mode")); });
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function startMode(n, mode) {
+    if (mode === "mcq") runMcq(n);
+    else if (mode === "open") runOpen(n);
+    else runCards(n);
+  }
+  function hubNav(n) {
+    return '<nav class="mod-nav"><a href="#q/' + n + '" onclick="">🎯 לתפריט התרגול</a><a href="#m/' + n + '">📖 למודול</a></nav>';
+  }
+
+  /* ---------- חידון אמריקאי ---------- */
+  function runMcq(n) {
+    var qs = shuffle(QUIZ[n].mcq);
+    var i = 0, score = 0;
+
+    function ask() {
+      if (i >= qs.length) return finish();
+      var item = qs[i];
+      var order = shuffle(item.opts.map(function (_, idx) { return idx; }));
+      content.innerHTML =
+        '<div class="quiz-box">' +
+        '<div class="quiz-progress">שאלה ' + (i + 1) + " מתוך " + qs.length + ' · ניקוד: ' + score + "</div>" +
+        '<h2 class="quiz-q">' + esc(item.q) + "</h2>" +
+        '<div class="opts">' + order.map(function (oi) {
+          return '<button class="opt" data-i="' + oi + '">' + esc(item.opts[oi]) + "</button>";
+        }).join("") + "</div>" +
+        '<div class="quiz-why" id="quizWhy"></div>' +
+        "</div>" + hubNav(n);
+
+      var answered = false;
+      Array.prototype.forEach.call(content.querySelectorAll(".opt"), function (btn) {
+        btn.addEventListener("click", function () {
+          if (answered) return;
+          answered = true;
+          var pick = parseInt(btn.getAttribute("data-i"), 10);
+          var right = pick === item.a;
+          if (right) score++;
+          Array.prototype.forEach.call(content.querySelectorAll(".opt"), function (b2) {
+            var bi = parseInt(b2.getAttribute("data-i"), 10);
+            if (bi === item.a) b2.classList.add("correct");
+            else if (bi === pick) b2.classList.add("wrong");
+            b2.disabled = true;
+          });
+          document.getElementById("quizWhy").innerHTML =
+            (right ? '<div class="why ok">✅ נכון! ' : '<div class="why bad">❌ לא מדויק. ') + esc(item.why) + "</div>" +
+            '<button class="next-btn" id="nextBtn">' + (i + 1 < qs.length ? "לשאלה הבאה ◀" : "לתוצאה 🏁") + "</button>";
+          document.getElementById("nextBtn").addEventListener("click", function () { i++; ask(); });
+          document.getElementById("nextBtn").focus();
+        });
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function finish() {
+      var pct = Math.round((score / qs.length) * 100);
+      saveBest(n, pct);
+      var msg = pct >= 80 ? "🏆 מעולה! אתם מוכנים להמשיך." :
+                pct >= 60 ? "👍 לא רע — שווה לחזור על הנושאים שפספסתם." :
+                            "📚 חזרו על המודול ונסו שוב — זה חלק מהלמידה!";
+      content.innerHTML =
+        '<div class="quiz-box result">' +
+        "<h2>תוצאת החידון</h2>" +
+        '<div class="score-ring">' + pct + "%</div>" +
+        "<p>" + score + " נכונות מתוך " + qs.length + " · שיא אישי: " + bestScore(n) + "%</p>" +
+        "<p><b>" + msg + "</b></p>" +
+        '<button class="next-btn" id="againBtn">🔄 עוד סיבוב (סדר חדש)</button>' +
+        "</div>" + hubNav(n);
+      document.getElementById("againBtn").addEventListener("click", function () { runMcq(n); });
+      window.scrollTo(0, 0);
+    }
+    ask();
+  }
+
+  /* ---------- שאלות פתוחות ---------- */
+  function runOpen(n) {
+    var qs = shuffle(QUIZ[n].open);
+    var i = 0, knew = 0, again = [];
+
+    function ask() {
+      if (i >= qs.length) return finish();
+      var item = qs[i];
+      content.innerHTML =
+        '<div class="quiz-box">' +
+        '<div class="quiz-progress">שאלה פתוחה ' + (i + 1) + " מתוך " + qs.length + "</div>" +
+        '<h2 class="quiz-q">' + esc(item.q) + "</h2>" +
+        '<p class="hint">💡 ענו בקול רם (או בכתב), כאילו אתם מול מראיין — ורק אז חשפו.</p>' +
+        '<textarea class="open-answer" id="openTa" rows="4" placeholder="לא חובה — אפשר לרשום כאן את התשובה שלכם לפני החשיפה"></textarea>' +
+        '<button class="next-btn" id="revealBtn">👁️ חשוף תשובת מודל</button>' +
+        '<div id="modelWrap"></div>' +
+        "</div>" + hubNav(n);
+
+      document.getElementById("revealBtn").addEventListener("click", function () {
+        this.style.display = "none";
+        document.getElementById("modelWrap").innerHTML =
+          '<div class="model-answer"><b>תשובת מודל:</b><br>' + esc(item.a) + "</div>" +
+          '<div class="self-grade"><span>איך הייתם?</span>' +
+          '<button class="grade-btn ok" id="gKnew">✅ ידעתי</button>' +
+          '<button class="grade-btn bad" id="gNope">❌ צריך חיזוק</button></div>';
+        document.getElementById("gKnew").addEventListener("click", function () { knew++; i++; ask(); });
+        document.getElementById("gNope").addEventListener("click", function () { again.push(item); i++; ask(); });
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function finish() {
+      var total = qs.length;
+      content.innerHTML =
+        '<div class="quiz-box result">' +
+        "<h2>סיכום שאלות פתוחות</h2>" +
+        '<div class="score-ring">' + knew + "/" + total + "</div>" +
+        "<p>ידעתם " + knew + " מתוך " + total +
+        (again.length ? " · " + again.length + " מחכות לסיבוב חיזוק" : " · כל הכבוד! 🏆") + "</p>" +
+        (again.length ? '<button class="next-btn" id="weakBtn">🔁 תרגול רק מה שסימנתם "צריך חיזוק"</button>' : "") +
+        '<button class="next-btn" id="againBtn">🔄 כל השאלות מחדש</button>' +
+        "</div>" + hubNav(n);
+      if (again.length) document.getElementById("weakBtn").addEventListener("click", function () {
+        qs = shuffle(again); i = 0; knew = 0; again = []; ask();
+      });
+      document.getElementById("againBtn").addEventListener("click", function () { runOpen(n); });
+      window.scrollTo(0, 0);
+    }
+    ask();
+  }
+
+  /* ---------- כרטיסיות ---------- */
+  function runCards(n) {
+    var cards = shuffle(QUIZ[n].cards);
+    var i = 0, knew = 0, again = [];
+
+    function show() {
+      if (i >= cards.length) return finish();
+      var c = cards[i];
+      content.innerHTML =
+        '<div class="quiz-box">' +
+        '<div class="quiz-progress">כרטיסייה ' + (i + 1) + " מתוך " + cards.length + " · ✅ " + knew + "</div>" +
+        '<div class="flashcard" id="fc" tabindex="0" title="לחצו להפיכה">' +
+        '<div class="fc-face">' + esc(c.f) + '<span class="fc-hint">לחצו להפיכה 🔄</span></div>' +
+        "</div>" +
+        '<div class="self-grade" id="fcGrade" style="visibility:hidden"><span>ידעתם?</span>' +
+        '<button class="grade-btn ok" id="cKnew">✅ ידעתי</button>' +
+        '<button class="grade-btn bad" id="cNope">❌ לא ידעתי</button></div>' +
+        "</div>" + hubNav(n);
+
+      var fc = document.getElementById("fc"), flipped = false;
+      function flip() {
+        flipped = !flipped;
+        fc.querySelector(".fc-face").innerHTML = flipped
+          ? esc(c.b) + '<span class="fc-hint">לחצו לחזרה 🔄</span>'
+          : esc(c.f) + '<span class="fc-hint">לחצו להפיכה 🔄</span>';
+        fc.classList.toggle("flipped", flipped);
+        document.getElementById("fcGrade").style.visibility = "visible";
+      }
+      fc.addEventListener("click", flip);
+      fc.addEventListener("keydown", function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } });
+      document.getElementById("cKnew").addEventListener("click", function () { knew++; i++; show(); });
+      document.getElementById("cNope").addEventListener("click", function () { again.push(c); i++; show(); });
+      window.scrollTo(0, 0);
+    }
+
+    function finish() {
+      content.innerHTML =
+        '<div class="quiz-box result">' +
+        "<h2>סיכום כרטיסיות</h2>" +
+        '<div class="score-ring">' + knew + "/" + cards.length + "</div>" +
+        (again.length ? "<p>" + again.length + ' כרטיסיות סומנו "לא ידעתי" — שווה סיבוב ממוקד.</p>' +
+          '<button class="next-btn" id="weakBtn">🔁 רק מה שלא ידעתי</button>' : "<p>שליטה מלאה! 🏆</p>") +
+        '<button class="next-btn" id="againBtn">🔄 כל הכרטיסיות מחדש</button>' +
+        "</div>" + hubNav(n);
+      if (again.length) document.getElementById("weakBtn").addEventListener("click", function () {
+        cards = shuffle(again); i = 0; knew = 0; again = []; show();
+      });
+      document.getElementById("againBtn").addEventListener("click", function () { runCards(n); });
+      window.scrollTo(0, 0);
+    }
+    show();
+  }
+
   /* ---------- router ---------- */
   function route() {
     var h = location.hash || "#home";
     var mm = h.match(/^#m\/(\d+)$/);
-    if (mm) renderModule(parseInt(mm[1], 10)); else renderHome();
+    var qq = h.match(/^#q\/(\d+)$/);
+    if (mm) renderModule(parseInt(mm[1], 10));
+    else if (qq) renderQuizHub(parseInt(qq[1], 10));
+    else renderHome();
   }
   window.addEventListener("hashchange", route);
+  /* קישור שמצביע על ה-hash הנוכחי לא מפעיל hashchange — מרנדרים ידנית */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (a && a.getAttribute("href") === location.hash) { e.preventDefault(); route(); }
+  });
   route();
 })();
