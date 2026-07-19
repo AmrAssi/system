@@ -111,11 +111,14 @@ body {
 /* ---------- Module (markdown) ---------- */
 .md {
   background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 30px 34px;
+  border-radius: 14px; padding: 36px 40px;
+  max-width: 780px; margin: 0 auto;
+  font-size: 1.06rem; line-height: 2;
 }
-.md h1 { font-size: 1.75rem; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
-.md h2 { font-size: 1.35rem; margin-top: 2.2em; }
-.md h1, .md h2, .md h3 { line-height: 1.35; }
+.md h1 { font-size: 1.6rem; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+.md h2 { font-size: 1.3rem; margin-top: 2.4em; color: var(--accent); }
+.md h1, .md h2, .md h3 { line-height: 1.4; }
+.md li { margin: 6px 0; }
 .md a { color: var(--accent); }
 .md table {
   border-collapse: collapse; width: 100%; margin: 14px 0; display: block; overflow-x: auto;
