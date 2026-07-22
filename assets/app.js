@@ -27,6 +27,11 @@
     { n: 22, title: "תוכנית תרגול 30 יום" }
   ];
 
+  /* דפי עזר — טבלאות שינון */
+  var REFS = [
+    { id: "ports", icon: "🔌", title: "הפורטים שחייבים לזכור", file: "course/ref-ports.md" }
+  ];
+
   var QUIZ = window.QUIZ_DATA || {};
   var sidebar = document.getElementById("sidebar");
   var content = document.getElementById("content");
@@ -84,6 +89,11 @@
         ? '<a class="' + cls + '" href="#m/' + m.n + '">' + inner + "</a>"
         : '<span class="' + cls + '" title="בקרוב">' + inner + "</span>";
     });
+    html += "<h3>📌 עזר מהיר</h3>";
+    REFS.forEach(function (r) {
+      var cls = "mod-link" + (r.id === activeN ? " active" : "");
+      html += '<a class="' + cls + '" href="#r/' + r.id + '"><span class="mod-num">' + r.icon + "</span><span>" + r.title + "</span></a>";
+    });
     sidebar.innerHTML = html;
   }
 
@@ -109,6 +119,10 @@
       '<a class="cta" href="#m/1">▶ התחל במודול 1</a> ' +
       '<a class="cta cta-alt" href="#q/1">🎯 ישר לתרגול</a>' +
       "</section>" +
+      '<div class="ref-strip">' + REFS.map(function (r) {
+        var best = bestScore(r.id) !== null ? " · שיא: " + bestScore(r.id) + "%" : "";
+        return '<a class="ref-card" href="#r/' + r.id + '"><span class="mode-icon">' + r.icon + "</span><b>" + r.title + "</b><span>טבלת שינון + כרטיסיות וחידון" + best + "</span></a>";
+      }).join("") + "</div>" +
       '<div class="mod-grid">' + cards + "</div>";
     renderSidebar(0);
     window.scrollTo(0, 0);
@@ -170,29 +184,58 @@
     btn.classList.toggle("is-done", isDone(n));
   }
 
+  /* ---------- דפי עזר ---------- */
+  function renderRef(id) {
+    var r = REFS.filter(function (x) { return x.id === id; })[0];
+    if (!r) { location.hash = "#home"; return; }
+    document.title = r.title;
+    content.innerHTML = '<div class="loading">📖 טוען…</div>';
+    renderSidebar(id);
+    fetch(r.file)
+      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
+      .then(function (md) {
+        var banner = QUIZ[id] ?
+          '<div class="practice-banner">🃏 רוצים שזה ייכנס לראש? <a href="#q/' + id + '">תרגלו כרטיסיות וחידון על ' + esc(r.title) + "</a></div>" : "";
+        content.innerHTML = banner + '<article class="md">' + marked.parse(md, { gfm: true }) + "</article>" +
+          '<nav class="mod-nav"><a href="#home">🏠 לעמוד הראשי</a>' +
+          (QUIZ[id] ? '<a href="#q/' + id + '">🎯 לתרגול</a>' : "") + "</nav>";
+        window.scrollTo(0, 0);
+      })
+      .catch(function (e) {
+        content.innerHTML = '<div class="loading">⚠️ שגיאה בטעינה (' + e.message + ").</div>";
+      });
+  }
+
   /* ======================================================================
      אזור התרגול — חידון אמריקאי · שאלות פתוחות · כרטיסיות
      ====================================================================== */
-  function renderQuizHub(n) {
-    var m = MODULES.filter(function (x) { return x.n === n && x.ready; })[0];
-    var bank = QUIZ[n];
-    if (!m || !bank) { location.hash = "#home"; return; }
-    document.title = "תרגול — מודול " + n;
-    renderSidebar(n);
-    var best = bestScore(n);
+  function quizMeta(key) {
+    var m = MODULES.filter(function (x) { return String(x.n) === String(key) && x.ready; })[0];
+    if (m) return { title: "מודול " + m.n + " — " + m.title, back: "#m/" + m.n, heading: "🎯 אזור התרגול — מודול " + m.n };
+    var r = REFS.filter(function (x) { return x.id === key; })[0];
+    if (r) return { title: r.title, back: "#r/" + r.id, heading: "🎯 תרגול — " + r.title };
+    return null;
+  }
+
+  function renderQuizHub(key) {
+    var meta = quizMeta(key), bank = QUIZ[key];
+    if (!meta || !bank) { location.hash = "#home"; return; }
+    document.title = "תרגול — " + meta.title;
+    renderSidebar(key);
+    var best = bestScore(key);
     content.innerHTML =
       '<section class="hero quiz-hero">' +
-      "<h1>🎯 אזור התרגול — מודול " + n + "</h1>" +
-      "<p>" + esc(m.title) + (best !== null ? ' · <b>שיא אישי בחידון: ' + best + "%</b>" : "") + "</p>" +
+      "<h1>" + meta.heading + "</h1>" +
+      "<p>" + esc(meta.title) + (best !== null ? ' · <b>שיא אישי בחידון: ' + best + "%</b>" : "") + "</p>" +
       "</section>" +
       '<div class="mode-grid">' +
       '<button class="mode-card" data-mode="mcq"><span class="mode-icon">🎯</span><h4>חידון אמריקאי</h4><p>' + bank.mcq.length + " שאלות · משוב מיידי + הסבר · ציון בסוף</p></button>" +
-      '<button class="mode-card" data-mode="open"><span class="mode-icon">💬</span><h4>שאלות פתוחות</h4><p>' + bank.open.length + " שאלות ראיון · ענו בקול רם, חשפו תשובת מודל ודרגו את עצמכם</p></button>" +
+      '<button class="mode-card" data-mode="open"><span class="mode-icon">💬</span><h4>שאלות פתוחות</h4><p>' + bank.open.length + " שאלות · ענו בקול רם, חשפו תשובת מודל ודרגו את עצמכם</p></button>" +
       '<button class="mode-card" data-mode="cards"><span class="mode-icon">🃏</span><h4>כרטיסיות זיכרון</h4><p>' + bank.cards.length + " מושגים · הפכו את הכרטיס · ידעתי / לא ידעתי</p></button>" +
       "</div>" +
-      '<nav class="mod-nav"><a href="#m/' + n + '">📖 חזרה למודול</a><a href="#home">🏠 לעמוד הראשי</a></nav>';
+      '<nav class="mod-nav"><a href="' + meta.back + '">📖 חזרה לחומר</a><a href="#home">🏠 לעמוד הראשי</a></nav>';
     Array.prototype.forEach.call(content.querySelectorAll(".mode-card"), function (b) {
-      b.addEventListener("click", function () { startMode(n, b.getAttribute("data-mode")); });
+      b.addEventListener("click", function () { startMode(key, b.getAttribute("data-mode")); });
     });
     window.scrollTo(0, 0);
   }
@@ -203,7 +246,8 @@
     else runCards(n);
   }
   function hubNav(n) {
-    return '<nav class="mod-nav"><a href="#q/' + n + '" onclick="">🎯 לתפריט התרגול</a><a href="#m/' + n + '">📖 למודול</a></nav>';
+    var meta = quizMeta(n);
+    return '<nav class="mod-nav"><a href="#q/' + n + '">🎯 לתפריט התרגול</a><a href="' + (meta ? meta.back : "#home") + '">📖 לחומר</a></nav>';
   }
 
   /* ---------- חידון אמריקאי ---------- */
@@ -377,9 +421,11 @@
   function route() {
     var h = location.hash || "#home";
     var mm = h.match(/^#m\/(\d+)$/);
-    var qq = h.match(/^#q\/(\d+)$/);
+    var qq = h.match(/^#q\/(\w+)$/);
+    var rr = h.match(/^#r\/(\w+)$/);
     if (mm) renderModule(parseInt(mm[1], 10));
-    else if (qq) renderQuizHub(parseInt(qq[1], 10));
+    else if (qq) renderQuizHub(/^\d+$/.test(qq[1]) ? parseInt(qq[1], 10) : qq[1]);
+    else if (rr) renderRef(rr[1]);
     else renderHome();
   }
   window.addEventListener("hashchange", route);

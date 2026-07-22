@@ -170,6 +170,17 @@ body {
 .practice-banner a { color: var(--accent); font-weight: 700; }
 .card-quiz { font-size: .75rem; color: var(--accent); margin-top: 4px; }
 
+.ref-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.ref-card {
+  display: grid; gap: 4px; justify-items: start; text-decoration: none; color: var(--text);
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border: 2px solid var(--accent); border-radius: 14px; padding: 16px 20px;
+  transition: transform .12s ease; box-shadow: var(--shadow);
+}
+.ref-card:hover { transform: translateY(-2px); }
+.ref-card .mode-icon { font-size: 1.6rem; }
+.ref-card span:last-child { color: var(--muted); font-size: .82rem; }
+
 .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .mode-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
