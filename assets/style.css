@@ -102,7 +102,8 @@ body {
   transition: transform .12s ease, border-color .12s ease;
 }
 .mod-card:hover { transform: translateY(-2px); border-color: var(--accent); }
-.mod-card.locked { opacity: .55; pointer-events: none; }
+.mod-card.locked { opacity: .6; }
+.mod-card.locked:hover { opacity: .85; }
 .mod-card .badge { font-size: .75rem; font-weight: 700; }
 .badge.ready { color: var(--ok); }
 .badge.soon { color: var(--warn); }
@@ -168,6 +169,13 @@ body {
   border-radius: 12px; padding: 12px 18px; margin-bottom: 16px; font-size: .95rem;
 }
 .practice-banner a { color: var(--accent); font-weight: 700; }
+.answers-bar { max-width: 780px; margin: 0 auto 12px; display: flex; justify-content: flex-end; }
+.toggle-ans {
+  background: var(--surface); border: 1px solid var(--accent); color: var(--accent);
+  border-radius: 10px; padding: 8px 16px; font-family: inherit; font-size: .9rem;
+  font-weight: 700; cursor: pointer;
+}
+.toggle-ans:hover { background: var(--accent-soft); }
 .card-quiz { font-size: .75rem; color: var(--accent); margin-top: 4px; }
 
 .ref-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 20px; }

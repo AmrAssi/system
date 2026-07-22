@@ -83,11 +83,9 @@
     var html = '<h3>📚 מודולים (' + MODULES.filter(function (m) { return m.ready; }).length + '/' + MODULES.length + ' זמינים)</h3>';
     MODULES.forEach(function (m) {
       var cls = "mod-link" + (m.ready ? "" : " locked") + (m.n === activeN ? " active" : "");
-      var inner = '<span class="mod-num">' + m.n + "</span><span>" + m.title + "</span>" +
+      var inner = '<span class="mod-num">' + (m.ready ? m.n : "🔒") + "</span><span>" + m.title + "</span>" +
         (isDone(m.n) ? '<span class="done-mark">✅</span>' : "");
-      html += m.ready
-        ? '<a class="' + cls + '" href="#m/' + m.n + '">' + inner + "</a>"
-        : '<span class="' + cls + '" title="בקרוב">' + inner + "</span>";
+      html += '<a class="' + cls + '" href="#m/' + m.n + '"' + (m.ready ? "" : ' title="בבנייה — לחצו לפרטים"') + ">" + inner + "</a>";
     });
     html += "<h3>📌 עזר מהיר</h3>";
     REFS.forEach(function (r) {
@@ -101,15 +99,13 @@
   function renderHome() {
     document.title = "SysAdmin Course 🎓 — הקורס המלא להכנה לראיון System Administrator";
     var cards = MODULES.map(function (m) {
-      var badge = m.ready ? '<span class="badge ready">✅ זמין</span>' : '<span class="badge soon">🔜 בקרוב</span>';
+      var badge = m.ready ? '<span class="badge ready">✅ זמין</span>' : '<span class="badge soon">🔒 בבנייה</span>';
       var done = isDone(m.n) ? " · הושלם ✅" : "";
       var best = bestScore(m.n) !== null ? " · שיא חידון: " + bestScore(m.n) + "%" : "";
       var quizLink = (m.ready && QUIZ[m.n]) ? '<span class="card-quiz">🎯 חידון · 💬 פתוחות · 🃏 כרטיסיות</span>' : "";
       var body = '<span class="badge-row">' + badge + "</span><h4>מודול " + m.n + " — " + m.title + "</h4>" +
-        '<span style="color:var(--muted);font-size:.8rem">' + (m.ready ? "תיאוריה · מעבדה · תרגול" + done + best : "ייפתח בהמשך הקורס") + "</span>" + quizLink;
-      return m.ready
-        ? '<a class="mod-card" href="#m/' + m.n + '">' + body + "</a>"
-        : '<div class="mod-card locked">' + body + "</div>";
+        '<span style="color:var(--muted);font-size:.8rem">' + (m.ready ? "תיאוריה · מעבדה · תרגול" + done + best : "לחצו לפרטים — ייפתח בהמשך") + "</span>" + quizLink;
+      return '<a class="mod-card' + (m.ready ? "" : " locked") + '" href="#m/' + m.n + '">' + body + "</a>";
     }).join("");
 
     content.innerHTML =
@@ -128,10 +124,49 @@
     window.scrollTo(0, 0);
   }
 
+  /* כפתור "פתח את כל התשובות" — מוצמד לכל דף עם שאלות מוסתרות */
+  function attachAnswersToggle() {
+    var det = content.querySelectorAll(".md details");
+    if (!det.length) return;
+    var bar = document.createElement("div");
+    bar.className = "answers-bar";
+    bar.innerHTML = '<button class="toggle-ans" id="toggleAns"></button>';
+    var article = content.querySelector("article.md");
+    article.parentNode.insertBefore(bar, article);
+    var btn = bar.querySelector("#toggleAns");
+    function sync() {
+      var anyClosed = Array.prototype.some.call(det, function (d) { return !d.open; });
+      btn.textContent = anyClosed ? "👁️ פתח את כל התשובות (" + det.length + ")" : "🙈 סגור את כל התשובות";
+      btn.setAttribute("data-open", anyClosed ? "0" : "1");
+    }
+    btn.addEventListener("click", function () {
+      var openAll = btn.getAttribute("data-open") === "0";
+      Array.prototype.forEach.call(det, function (d) { d.open = openAll; });
+      sync();
+    });
+    Array.prototype.forEach.call(det, function (d) { d.addEventListener("toggle", sync); });
+    sync();
+  }
+
   /* ---------- module ---------- */
   function renderModule(n) {
-    var m = MODULES.filter(function (x) { return x.n === n && x.ready; })[0];
+    var m = MODULES.filter(function (x) { return x.n === n; })[0];
     if (!m) { location.hash = "#home"; return; }
+    if (!m.ready) {
+      document.title = "מודול " + m.n + " — בבנייה";
+      renderSidebar(n);
+      content.innerHTML =
+        '<div class="quiz-box result">' +
+        "<h2>🔒 מודול " + m.n + "</h2>" +
+        "<p><b>" + esc(m.title) + "</b></p>" +
+        '<p>המודול הזה עוד בבנייה — הקורס נכתב מודול-אחר-מודול כדי שתספיקו לתרגל.</p>' +
+        '<p>רוצים שהוא ייפתח? כתבו <b>"המשך"</b> בצ׳אט — והוא ייכתב ויעלה לכאן.</p>' +
+        '<a class="next-btn" href="#m/1" style="text-decoration:none">📖 בינתיים — למודול 1</a> ' +
+        '<a class="next-btn" href="#home" style="text-decoration:none">🏠 לעמוד הראשי</a>' +
+        "</div>";
+      window.scrollTo(0, 0);
+      return;
+    }
     document.title = "מודול " + m.n + " — " + m.title;
     content.innerHTML = '<div class="loading">📖 טוען את מודול ' + n + "…</div>";
     renderSidebar(n);
@@ -155,6 +190,7 @@
           pre.replaceWith(holder);
         });
         if (blocks.length) mermaid.run({ querySelector: ".mermaid" });
+        attachAnswersToggle();
 
         var btn = document.getElementById("doneBtn");
         if (btn) btn.addEventListener("click", function () {
@@ -199,6 +235,7 @@
         content.innerHTML = banner + '<article class="md">' + marked.parse(md, { gfm: true }) + "</article>" +
           '<nav class="mod-nav"><a href="#home">🏠 לעמוד הראשי</a>' +
           (QUIZ[id] ? '<a href="#q/' + id + '">🎯 לתרגול</a>' : "") + "</nav>";
+        attachAnswersToggle();
         window.scrollTo(0, 0);
       })
       .catch(function (e) {
