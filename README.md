@@ -1,34 +1,52 @@
-<div dir="rtl" align="right">
+![SysAdmin Learning Lab — Windows infrastructure and guided learning](https://raw.githubusercontent.com/AmrAssi/AmrAssi/main/assets/headers/system.svg)
+# SysAdmin Learning Lab
 
-# 🎓 SysAdmin Course — הקורס המלא בעברית
+A Hebrew learning site for Windows and systems administration. The repository combines **22 study modules** with diagrams, troubleshooting exercises, interview practice, and quizzes.
 
-אתר קורס מלא להכנה לראיון **System Administrator**: תיאוריה, מעבדות, שאלות ראיון עם תשובות,
-תרחישי Troubleshooting וחידונים — מודול אחר מודול, בעברית מלאה (RTL).
+[Open the course](https://amrassi.github.io/system/) · [Companion practice app](https://github.com/AmrAssi/sysadmin-prep) · [My infrastructure portfolio](https://github.com/AmrAssi/Amr-Assi-Portfolio)
 
-## 🌐 צפייה באתר
+![Actual course interface](https://raw.githubusercontent.com/AmrAssi/AmrAssi/main/assets/screenshots/system-desktop.png)
 
-**https://amrassi.github.io/system/**
+## Learning areas
 
-(או מקומית: פשוט להריץ שרת סטטי בתיקייה — ‏`python -m http.server` — ולפתוח בדפדפן.)
+| Area | Topics |
+| --- | --- |
+| Core Windows services | Windows Server, AD DS, DNS, DHCP, Group Policy, PowerShell, and file services. |
+| Infrastructure | Networking, VMware, Hyper-V, backups, disaster recovery, PKI, and RDS. |
+| Cloud & security | Microsoft 365, Entra ID, Windows security, FortiGate, and email authentication. |
+| Practice | Linux fundamentals, troubleshooting scenarios, interview questions, and a 30-day study plan. |
 
-## 📚 תוכן
+The site supports Hebrew RTL, light/dark themes, expandable answers, flashcards, and locally stored progress. Course coverage represents study material, not a claim of production experience in every topic.
 
-22 מודולים — מ-Windows Server ו-Active Directory ועד FortiGate, ‏Linux, ‏M365 והכנה ל-300+ שאלות ראיון.
-תוכן המודולים ב-Markdown תחת [`course/`](course/), מוצג באתר עם דיאגרמות Mermaid ותשובות נפתחות.
+## Run locally
 
-## 🛠️ מבנה
+From the repository root, with Python 3 installed:
 
+```bash
+python -m http.server 8000 --bind 127.0.0.1
 ```
-index.html        האתר (SPA קטן ב-vanilla JS)
-assets/style.css  עיצוב RTL + מצב כהה/בהיר
-assets/app.js     ניתוב, רינדור Markdown (marked) ודיאגרמות (mermaid)
-course/*.md       תוכן המודולים
+
+Open **http://localhost:8000/**. Use an HTTP server because the site loads Markdown modules with `fetch`. There is no application backend or database.
+
+The page loads Marked, Mermaid, and fonts from external CDNs; those resources need network access.
+
+## Structure
+
+```text
+index.html           Entry page and library imports
+assets/app.js        Routing, Markdown rendering, and study interactions
+assets/style.css     RTL layout and light/dark themes
+assets/quiz-data.js  Initial quiz data
+assets/quiz/         Additional module quizzes
+course/              Study modules and reference material
 ```
 
-הוספת מודול = הוספת קובץ `.md` ל-`course/` + שורה במערך `MODULES` ב-`app.js`.
+## Update the material
 
-## פרויקט אח
+Add or edit a Markdown file in `course/`, register it in the `MODULES` array in `assets/app.js`, and add its quiz data when available. Check that the lesson loads and that its diagrams and practice links work.
 
-[sysadmin-prep](https://github.com/AmrAssi/sysadmin-prep) — אפליקציית כרטיסיות, קוויזים ומבחן מדומה.
+Progress is stored in browser `localStorage`. It does not synchronize across devices.
 
-</div>
+## Related work
+
+[Home lab architecture](https://github.com/AmrAssi/Amr-Assi-Portfolio/tree/main/labs/enterprise-home-lab) · [PowerShell health reports](https://github.com/AmrAssi/Amr-Assi-Portfolio/tree/main/tools/server-health-report) · [Profile](https://github.com/AmrAssi)
